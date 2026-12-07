@@ -1,33 +1,50 @@
-# job-feed-starter
+# Beep Job Feed (Backend)
 
-A small Python job feed and Flask API. `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts), filters fresher-friendly roles, deduplicates posts, and supports city/title search sorted newest first.
+## Project overview
 
-## Install
+This is a Python and Flask job feed API built for the Beep Engineering Backend track using the 325 fictional job posts in `data/jobs.json`. It fixes case-insensitive city alias matching, lowest-number minimum experience parsing, and case/whitespace/URL-tracking-insensitive duplicate detection, and exposes a newest-first search endpoint via `GET /jobs`.
+
+## Live demo
+
+- **Filtered Pune Data Analyst endpoint:** [https://beep-job-feed.onrender.com/jobs?city=Pune&q=analyst](https://beep-job-feed.onrender.com/jobs?city=Pune&q=analyst)
+- **All fresher listings:** [https://beep-job-feed.onrender.com/jobs](https://beep-job-feed.onrender.com/jobs)
+
+The filtered link returns HTTP `200` with the matching Pune `Data Analyst` listing (`id: "J156"`, Acme Labs, `0-2 yrs`). Link directly to `/jobs` because the base URL (`/`) has no route. *Note: hosted on a Render Free instance with `gunicorn`, so the first request after inactivity may take up to ~30–60 seconds to wake.*
+
+## Run locally
 
 ```bash
 pip install -r requirements.txt
-```
-
-## Run tests
-
-```bash
 python -m pytest -q
-```
-
-(`python -m pytest -q` ensures the repository root is on `sys.path` and works even when the `pytest` executable is not on `PATH`.)
-
-## Run the API server
-
-```bash
 python app.py
 ```
 
-The server listens on `http://127.0.0.1:5000` (or the `PORT` environment variable) and loads `data/jobs.json` relative to `app.py`, independent of the working directory.
-
-## Sample API request
+Sample local request:
 
 ```bash
 curl "http://127.0.0.1:5000/jobs?city=Pune&q=analyst"
 ```
 
-Returns HTTP 200 with a JSON array of matching jobs sorted newest first (or `[]` when nothing matches).
+## API usage
+
+`GET /jobs` returns HTTP `200` with a JSON array of deduplicated fresher-friendly listings (0–1 years minimum experience) sorted newest first by `posted_on` (`[]` if nothing matches).
+
+- `city` *(optional)*: case-insensitive city filter with alias normalization (e.g. `bangalore` -> `Bengaluru`, `gurgaon` -> `Gurugram`, `delhi` -> `New Delhi`, `navi mumbai` -> `Mumbai`).
+- `q` *(optional)*: case-insensitive substring match against job `title`.
+
+Examples:
+
+```bash
+# Unfiltered fresher feed
+curl "http://127.0.0.1:5000/jobs"
+
+# Filter by city (aliases supported)
+curl "http://127.0.0.1:5000/jobs?city=bangalore"
+
+# Combine city and title search
+curl "http://127.0.0.1:5000/jobs?city=Pune&q=analyst"
+```
+
+## Implementation notes
+
+See [NOTES.md](NOTES.md) for a concise summary of what broke, what changed, and what was replaced.
